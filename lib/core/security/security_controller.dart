@@ -46,6 +46,10 @@ class SecurityState {
     return null;
   }
 
+  bool hasServer(PairingData server) => profiles.any(
+    (p) => p.pairing.onion == server.onion && p.pairing.port == server.port,
+  );
+
   PairingData? get pairing => active?.pairing;
   bool get kekStored => active?.kekStored ?? false;
 

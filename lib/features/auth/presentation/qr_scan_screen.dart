@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/providers.dart';
 import '../../../core/security/pairing.dart';
+import '../../../core/security/security_controller.dart';
 import '../../../core/widgets/common.dart';
 
 /// Scans the QR printed by `umbela-cli pair` and stores the pairing data.
@@ -27,16 +28,24 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
     if (raw.isEmpty) return;
     _busy = true;
     try {
+      final pairing = PairingData.parse(raw.first);
+      if (ref.read(securityProvider).value?.hasServer(pairing) ?? false) {
+        await _reject('already a profile');
+        return;
+      }
       // Valid QR: the landing page asks for the user and creates the profile.
-      ref
-          .read(pendingPairingProvider.notifier)
-          .set(PairingData.parse(raw.first));
+      ref.read(pendingPairingProvider.notifier).set(pairing);
       if (mounted) context.pop();
     } on PairingFormatException catch (e) {
-      setState(() => _error = e.message);
-      await Future<void>.delayed(const Duration(seconds: 2));
-      _busy = false;
+      await _reject(e.message);
     }
+  }
+
+  Future<void> _reject(String message) async {
+    if (!mounted) return;
+    setState(() => _error = message);
+    await Future<void>.delayed(const Duration(seconds: 2));
+    _busy = false;
   }
 
   @override

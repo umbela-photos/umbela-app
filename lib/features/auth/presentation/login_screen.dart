@@ -121,7 +121,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             TextButton(
               onPressed: () {
                 try {
-                  Navigator.pop(ctx, PairingData.parse(controller.text));
+                  final pairing = PairingData.parse(controller.text);
+                  final security = ref.read(securityProvider).value;
+                  if (security?.hasServer(pairing) ?? false) {
+                    setDialog(() => error = 'already a profile');
+                    return;
+                  }
+                  Navigator.pop(ctx, pairing);
                 } on PairingFormatException catch (e) {
                   setDialog(() => error = e.message);
                 }

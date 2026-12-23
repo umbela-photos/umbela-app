@@ -1,12 +1,12 @@
 name: release
 on:
   push:
-    tags: ['v*', '[0-9]*']
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: read
-
+  
 env:
   FLUTTER_VERSION: 3.47.8
 
@@ -111,9 +111,8 @@ jobs:
           path: dist/*.ipa
 
   release:
-    needs: [android, ios]
-    # The APKs are published even if the iPhone build fails.
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.android.result == 'success' }}
+    needs: android
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -122,6 +121,22 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+
+  # Apart, so that waiting for a macOS runner does not hold back the APKs.
+  release-ios:
+    needs: [ios, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios
+          path: dist
 
       - uses: softprops/action-gh-release@v2
         with:

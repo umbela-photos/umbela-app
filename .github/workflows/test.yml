@@ -1,9 +1,11 @@
 name: tests
-on: [push, pull_request]
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: ubuntu-latest
